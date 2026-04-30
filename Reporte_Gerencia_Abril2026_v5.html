@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reporte Gerencia | Canal Fija – Abril 2026</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --navy:#1F3864;--blue:#2E75B6;--orange:#ED7D31;--green:#70AD47;--dkgreen:#375623;
+  --red:#C00000;--yellow:#FFD700;--darkgray:#555;--white:#fff;
+  --shadow:0 2px 12px rgba(0,0,0,.10);--radius:12px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Arial,sans-serif;background:#EDF2F7;color:#1a1a2e;font-size:13px}
+
+.page-header{background:linear-gradient(135deg,var(--navy) 0%,var(--blue) 100%);color:#fff;
+  padding:18px 16px 14px;display:flex;align-items:center;justify-content:space-between;
+  box-shadow:0 4px 20px rgba(0,0,0,.25);flex-wrap:wrap;gap:8px}
+.page-header h1{font-size:17px;font-weight:700}
+.page-header .sub{font-size:10px;opacity:.8;margin-top:3px}
+.badge{background:var(--orange);border-radius:20px;padding:4px 12px;font-size:11px;font-weight:700}
+
+.tabs{display:flex;background:var(--navy);padding:0 14px;gap:2px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.tab{padding:10px 16px;color:rgba(255,255,255,.6);font-size:12px;font-weight:600;
+  cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap;transition:.2s}
+.tab:hover{color:#fff}.tab.active{color:#fff;border-bottom-color:var(--orange)}
+
+.page{display:none}.page.active{display:block}
+.container{max-width:1320px;margin:0 auto;padding:16px 12px}
+.section-title{font-size:11px;font-weight:700;color:var(--navy);text-transform:uppercase;
+  letter-spacing:.8px;margin:20px 0 10px;display:flex;align-items:center;gap:8px}
+.section-title::before{content:'';display:block;width:4px;height:15px;background:var(--orange);border-radius:2px}
+
+/* KPIs */
+.kpi-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:8px}
+@media(max-width:900px){.kpi-grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:540px){.kpi-grid{grid-template-columns:repeat(2,1fr)}}
+.kpi{background:#fff;border-radius:var(--radius);padding:12px;box-shadow:var(--shadow);border-top:4px solid var(--navy)}
+.kpi.orange{border-top-color:var(--orange)}.kpi.red{border-top-color:var(--red)}
+.kpi.yellow{border-top-color:var(--yellow)}.kpi.green{border-top-color:var(--green)}
+.kpi-label{font-size:9px;font-weight:700;text-transform:uppercase;color:var(--darkgray);letter-spacing:.5px}
+.kpi-val{font-size:24px;font-weight:800;margin:4px 0 2px;line-height:1}
+.kpi-sub{font-size:10px;color:var(--darkgray)}
+.kpi-trend{font-size:10px;font-weight:700;margin-top:5px}
+.trend-dn{color:var(--red)}
+.prog-wrap{background:#e0e0e0;border-radius:8px;height:7px;overflow:hidden;margin-top:5px}
+.prog-bar{height:100%;border-radius:8px}
+.prog-orange{background:linear-gradient(90deg,#b45309,var(--orange))}
+.pill-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.pill{border-radius:20px;padding:3px 9px;font-size:10px;font-weight:700;white-space:nowrap}
+.pill.blue{background:#DEEAF1;color:var(--navy)}.pill.orange{background:#FCE4D6;color:#7D3C00}.pill.gray{background:#F2F2F2;color:#555}
+.chip{display:inline-block;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700}
+.chip.green{background:#E2EFDA;color:var(--dkgreen)}.chip.yellow{background:#FFFFC0;color:#7D6608}.chip.red{background:#FCE4D6;color:var(--red)}
+
+/* ZONAL TABLE */
+.scroll-hint{display:none;font-size:10px;color:var(--darkgray);text-align:right;margin-bottom:4px}
+@media(max-width:768px){.scroll-hint{display:block}}
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:var(--radius);box-shadow:var(--shadow)}
+table{width:100%;border-collapse:collapse;font-size:11px;background:#fff}
+/* sticky first col - zonal table */
+table.sticky-z td:first-child,table.sticky-z th:first-child{
+  position:sticky;left:0;z-index:2;min-width:98px}
+table.sticky-z thead th:first-child{background:var(--navy);z-index:3}
+table.sticky-z tbody td:first-child{background:#fff;border-right:2px solid #BDD7EE;font-weight:600}
+table.sticky-z tbody tr:nth-child(even) td:first-child{background:#F8FAFC}
+table.sticky-z tbody tr.total-row td:first-child{background:var(--navy)}
+thead th{background:var(--navy);color:#fff;padding:8px 10px;text-align:center;
+  font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;white-space:nowrap}
+thead th.hist-hdr{background:#4A235A}
+thead th.week-hdr{background:#375623}
+thead th.left{text-align:left}
+tbody tr:nth-child(even){background:#F8FAFC}
+tbody tr:hover{background:#EBF4FF}
+tbody td{padding:7px 10px;border-bottom:1px solid #E2E8F0;text-align:center;white-space:nowrap}
+tbody td.left{text-align:left;font-weight:600}
+tbody tr.total-row td{background:var(--navy);color:#fff;font-weight:700}
+.cell-av{background:#DEEAF1;font-weight:700}.cell-py{background:#DEEAF1;font-weight:700}
+.gap-neg{color:var(--red);font-weight:700}.gap-pos{color:var(--dkgreen);font-weight:700}
+
+/* WEEK GRID */
+.chart-card{background:#fff;border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);margin-bottom:16px}
+.chart-card h3{font-size:11px;font-weight:700;color:var(--navy);text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px}
+.week-grid-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.week-grid{border-collapse:collapse;width:100%;min-width:400px;font-size:11px}
+.week-grid th{background:var(--navy);color:#fff;padding:7px 10px;text-align:center;
+  font-size:9px;font-weight:700;text-transform:uppercase;border:1px solid rgba(255,255,255,.2)}
+.week-grid th.dh{background:#375623}
+.week-grid td{padding:8px 10px;border:1px solid #E2E8F0;text-align:center;font-size:13px;font-weight:600}
+.week-grid tr:nth-child(even) td{background:#F8FAFC}
+.week-grid tr.wk-tot td{background:#DEEAF1;font-weight:700;color:var(--navy)}
+.week-grid td.sun{background:#F0F0F0;color:#bbb;font-weight:400;font-size:11px}
+.dn{font-size:9px;color:#999;font-weight:400;display:block;margin-top:1px}
+.hi{background:#E2EFDA !important;color:var(--dkgreen)}.md{background:#FFFFC0 !important;color:#7D6608}.lo{background:#FCE4D6 !important;color:var(--red)}
+
+/* CLUSTER */
+.cluster-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
+@media(max-width:600px){.cluster-grid{grid-template-columns:repeat(2,1fr)}}
+.cl-card{border-radius:10px;padding:11px 12px;color:#fff;box-shadow:var(--shadow)}
+.cl-card.sinventa{background:#C00000}.cl-card.bajo{background:#D32F2F}
+.cl-card.medio{background:#ED7D31}.cl-card.proximo{background:#D4A017;color:#222}
+.cl-card.encuota{background:#70AD47}.cl-card.sobre{background:#375623}
+.cl-count{font-size:28px;font-weight:800;line-height:1}
+.cl-label{font-size:10px;font-weight:600;margin-top:3px;opacity:.9}
+.cl-pct{font-size:10px;opacity:.75;margin-top:1px}
+
+.hist-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px}
+@media(max-width:600px){.hist-grid{grid-template-columns:repeat(2,1fr)}}
+.hist-card{background:#fff;border-radius:10px;padding:11px;box-shadow:var(--shadow);text-align:center}
+.hist-mes{font-size:9px;font-weight:700;text-transform:uppercase;color:var(--darkgray);letter-spacing:.5px}
+.hist-val{font-size:20px;font-weight:800;color:var(--navy);margin:4px 0}
+.hbg{height:5px;border-radius:4px;background:#e0e0e0;margin-top:3px}
+.hfill{height:5px;border-radius:4px;background:#4A235A}
+
+/* RANKING PAGE */
+.filter-bar{background:#fff;border-radius:var(--radius);padding:12px 14px;
+  box-shadow:var(--shadow);margin-bottom:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.fg{display:flex;flex-direction:column;gap:3px;min-width:140px;flex:1}
+.fg label{font-size:9px;font-weight:700;color:var(--navy);text-transform:uppercase;letter-spacing:.4px}
+.fg select{padding:6px 9px;border:1.5px solid #ccc;border-radius:8px;font-size:12px;background:#fff;cursor:pointer;outline:none}
+.fg select:focus{border-color:var(--blue)}
+.fbtn{padding:7px 16px;background:var(--blue);color:#fff;border:none;border-radius:8px;
+  font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;align-self:flex-end}
+.fbtn:hover{background:var(--navy)}.fbtn.rst{background:#777}
+
+.rank-summary{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+@media(max-width:600px){.rank-summary{grid-template-columns:repeat(2,1fr)}}
+.rs{background:#fff;border-radius:10px;padding:9px 12px;box-shadow:var(--shadow);text-align:center;border-top:3px solid var(--blue)}
+.rs-v{font-size:20px;font-weight:800;color:var(--navy)}
+.rs-l{font-size:9px;color:var(--darkgray);text-transform:uppercase;font-weight:600;margin-top:2px}
+
+/* RANKING TABLE - sticky first col (vendedor) */
+.rank-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:var(--radius);box-shadow:var(--shadow)}
+table.rank-tbl{width:100%;border-collapse:collapse;font-size:11px;background:#fff}
+table.rank-tbl thead th{background:var(--navy);color:#fff;padding:8px 10px;text-align:center;
+  font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;white-space:nowrap}
+table.rank-tbl thead th.left{text-align:left}
+
+/* sticky vendedor column (col 2 = index 1, but using nth-child) */
+table.rank-tbl td:nth-child(2), table.rank-tbl th:nth-child(2){
+  position:sticky;left:0;z-index:2;min-width:110px;
+}
+table.rank-tbl thead th:nth-child(2){background:var(--navy);z-index:3;text-align:left}
+table.rank-tbl tbody td:nth-child(2){background:#fff;border-right:2px solid #BDD7EE;text-align:left;font-weight:700;font-size:11px}
+table.rank-tbl tbody tr:nth-child(even) td:nth-child(2){background:#F8FAFC}
+table.rank-tbl tbody tr.zonal-hdr td:nth-child(2){background:var(--blue)}
+table.rank-tbl tbody tr.rank-total td:nth-child(2){background:var(--navy)}
+
+table.rank-tbl tbody tr:nth-child(even){background:#F8FAFC}
+table.rank-tbl tbody tr:hover{background:#EBF4FF}
+table.rank-tbl tbody td{padding:7px 10px;border-bottom:1px solid #E2E8F0;text-align:center;white-space:nowrap}
+table.rank-tbl tr.zonal-hdr td{background:var(--blue);color:#fff;font-weight:700;font-size:11px;padding:6px 10px}
+table.rank-tbl tr.rank-total td{background:var(--navy);color:#fff;font-weight:700}
+
+.cb{display:inline-block;padding:2px 7px;border-radius:20px;font-size:10px;font-weight:700;color:#fff}
+.cb.sinventa{background:#C00000}.cb.bajo{background:#D32F2F}.cb.medio{background:#ED7D31}
+.cb.proximo{background:#D4A017;color:#222}.cb.encuota{background:#70AD47}.cb.sobre{background:#375623}
+.no-res{text-align:center;padding:36px;color:#999;font-size:13px}
+.footer{text-align:center;padding:14px;color:#999;font-size:10px}
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <div>
+    <div class="sub">CANAL FIJA &nbsp;|&nbsp; REPORTE EJECUTIVO DE GESTIÓN</div>
+    <h1>Seguimiento de Ventas — Abril 2026</h1>
+    <div class="sub" style="margin-top:4px">Corte: 28 Abr 2026 &nbsp;|&nbsp; Proyección ×30 días</div>
+  </div>
+  <div class="badge">ABR 2026</div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('dashboard')">📊 Dashboard</div>
+  <div class="tab" onclick="switchTab('ranking')">🏆 Ranking Vendedores</div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="page-dashboard" class="page active">
+<div class="container">
+
+  <div class="section-title">Indicadores Clave</div>
+  <div class="kpi-grid">
+    <div class="kpi orange"><div class="kpi-label">Cuota Abril</div><div class="kpi-val">1,250</div><div class="kpi-sub">Altas Totales objetivo</div></div>
+    <div class="kpi red">
+      <div class="kpi-label">Avance Acumulado</div><div class="kpi-val">973</div><div class="kpi-sub">Al 28 de Abril</div>
+      <div class="prog-wrap"><div class="prog-bar prog-orange" style="width:77.8%"></div></div>
+      <div class="kpi-trend trend-dn">77.8% de cuota</div>
+    </div>
+    <div class="kpi yellow">
+      <div class="kpi-label">Proyección ×30d</div><div class="kpi-val" style="color:#7D6608">1,042</div>
+      <div class="prog-wrap"><div class="prog-bar prog-orange" style="width:83.4%"></div></div>
+      <div class="kpi-trend trend-dn">83.4% — GAP: −208</div>
+    </div>
+    <div class="kpi red"><div class="kpi-label">GAP vs Cuota</div><div class="kpi-val" style="color:var(--red)">−277</div><div class="kpi-sub">Avance vs cuota</div><div class="kpi-trend trend-dn">2 días hábiles restantes</div></div>
+    <div class="kpi green">
+      <div class="kpi-label">HC Total</div><div class="kpi-val">92</div><div class="kpi-sub">Vendedores activos</div>
+      <div class="pill-row">
+        <span class="pill blue">Planilla: <strong>61</strong></span>
+        <span class="pill orange">Comisionista: <strong>30</strong></span>
+        <span class="pill gray">PT: <strong>1</strong></span>
+      </div>
+      <div class="kpi-trend" style="color:var(--blue);margin-top:5px">Cuota/HC: 13.6</div>
+    </div>
+  </div>
+
+  <div class="section-title">Detalle por Zonal</div>
+  <div class="scroll-hint">← Desliza · Columna ZONAL fija</div>
+  <div class="table-wrap">
+    <table class="sticky-z">
+      <thead>
+        <tr>
+          <th class="left" rowspan="2">ZONAL</th>
+          <th rowspan="2">CUOTA</th><th rowspan="2">AVANCE</th><th rowspan="2">PROY ×30</th>
+          <th rowspan="2">% PROY</th><th rowspan="2">GAP</th><th rowspan="2">HC</th><th rowspan="2">PROD<br>xVend</th>
+          <th class="hist-hdr" colspan="4">HISTÓRICO CIERRE</th>
+          <th class="week-hdr" colspan="5">PROM DIARIO Lun-Sáb</th>
+          <th rowspan="2">% FLEX</th>
+        </tr>
+        <tr>
+          <th class="hist-hdr">Dic-25</th><th class="hist-hdr">Ene-26</th>
+          <th class="hist-hdr">Feb-26</th><th class="hist-hdr">Mar-26</th>
+          <th class="week-hdr">S1<br><small style="font-weight:400">01-05</small></th>
+          <th class="week-hdr">S2<br><small style="font-weight:400">06-12</small></th>
+          <th class="week-hdr">S3<br><small style="font-weight:400">13-19</small></th>
+          <th class="week-hdr">S4<br><small style="font-weight:400">20-26</small></th>
+          <th class="week-hdr">S5<br><small style="font-weight:400">27-28</small></th>
+        </tr>
+      </thead>
+      <tbody id="zonal-body"></tbody>
+    </table>
+  </div>
+
+  <div class="section-title">Venta Diaria Total — Abril 2026</div>
+  <div class="chart-card">
+    <h3>📅 Altas por día y semana — Canal Fija</h3>
+    <div class="week-grid-wrap">
+      <table class="week-grid" id="week-grid-table"></table>
+    </div>
+    <div style="display:flex;gap:14px;margin-top:10px;flex-wrap:wrap;font-size:10px;color:var(--darkgray)">
+      <span><span style="display:inline-block;width:11px;height:11px;border-radius:2px;background:#E2EFDA;border:1px solid #70AD47;vertical-align:middle;margin-right:3px"></span>Alto (≥40)</span>
+      <span><span style="display:inline-block;width:11px;height:11px;border-radius:2px;background:#FFFFC0;border:1px solid #D4A017;vertical-align:middle;margin-right:3px"></span>Medio (20-39)</span>
+      <span><span style="display:inline-block;width:11px;height:11px;border-radius:2px;background:#FCE4D6;border:1px solid #ED7D31;vertical-align:middle;margin-right:3px"></span>Bajo (<20)</span>
+      <span><span style="display:inline-block;width:11px;height:11px;border-radius:2px;background:#F0F0F0;border:1px solid #ccc;vertical-align:middle;margin-right:3px"></span>Domingo</span>
+    </div>
+  </div>
+
+  <div class="section-title">Distribución por Cluster (Cuota vendedor: 14)</div>
+  <div class="cluster-grid">
+    <div class="cl-card sinventa"><div class="cl-count">4</div><div class="cl-label">Sin Venta (0)</div><div class="cl-pct">4.3% del equipo</div></div>
+    <div class="cl-card bajo"><div class="cl-count">13</div><div class="cl-label">Bajo (1–4)</div><div class="cl-pct">14.1%</div></div>
+    <div class="cl-card medio"><div class="cl-count">22</div><div class="cl-label">Medio (5–9)</div><div class="cl-pct">23.9%</div></div>
+    <div class="cl-card proximo"><div class="cl-count">29</div><div class="cl-label">Próximo (10–13)</div><div class="cl-pct">31.5%</div></div>
+    <div class="cl-card encuota"><div class="cl-count">7</div><div class="cl-label">En Cuota (14)</div><div class="cl-pct">7.6%</div></div>
+    <div class="cl-card sobre"><div class="cl-count">17</div><div class="cl-label">Sobre Cuota (15+)</div><div class="cl-pct">18.5%</div></div>
+  </div>
+
+  <div class="section-title">Histórico de Cierre — Total Canal</div>
+  <div class="hist-grid">
+    <div class="hist-card"><div class="hist-mes">Dic-25</div><div class="hist-val">1,388</div><div class="hbg"><div class="hfill" style="width:100%"></div></div></div>
+    <div class="hist-card"><div class="hist-mes">Ene-26</div><div class="hist-val">1,302</div><div class="hbg"><div class="hfill" style="width:93.8%"></div></div></div>
+    <div class="hist-card"><div class="hist-mes">Feb-26</div><div class="hist-val">1,233</div><div class="hbg"><div class="hfill" style="width:88.8%"></div></div></div>
+    <div class="hist-card"><div class="hist-mes">Mar-26</div><div class="hist-val">1,348</div><div class="hbg"><div class="hfill" style="width:97.1%"></div></div></div>
+  </div>
+  <div class="footer">Generado el 29 de Abril 2026 &nbsp;|&nbsp; Canal Fija — Gerencia Comercial</div>
+</div>
+</div>
+
+<!-- RANKING -->
+<div id="page-ranking" class="page">
+<div class="container">
+  <div class="section-title">Ranking de Vendedores — Abril 2026</div>
+
+  <div class="filter-bar">
+    <div class="fg"><label>Zonal</label>
+      <select id="flt-zonal" onchange="updateSups()">
+        <option value="">Todos</option>
+        <option>AREQUIPA</option><option>CHIMBOTE</option><option>HUARAZ</option>
+        <option>ILO</option><option>NORTE CHICO</option><option>TACNA</option><option>TRUJILLO</option>
+      </select>
+    </div>
+    <div class="fg"><label>Supervisor</label>
+      <select id="flt-sup"><option value="">Todos</option></select>
+    </div>
+    <div class="fg" style="max-width:130px"><label>Cluster</label>
+      <select id="flt-cluster">
+        <option value="">Todos</option>
+        <option>Sobre Cuota</option><option>En Cuota</option><option>Próximo</option>
+        <option>Medio</option><option>Bajo</option><option>Sin Venta</option>
+      </select>
+    </div>
+    <div class="fg" style="max-width:110px"><label>Esquema</label>
+      <select id="flt-esq">
+        <option value="">Todos</option>
+        <option value="PLA">Planilla</option>
+        <option value="COM">Comisionista</option>
+        <option value="PAR">Part-Time</option>
+      </select>
+    </div>
+    <button class="fbtn" onclick="applyFilters()">🔍 Filtrar</button>
+    <button class="fbtn rst" onclick="resetFilters()">✕ Reset</button>
+  </div>
+
+  <div class="rank-summary">
+    <div class="rs"><div class="rs-v" id="rs-tot">92</div><div class="rs-l">Vendedores</div></div>
+    <div class="rs"><div class="rs-v" id="rs-venta">973</div><div class="rs-l">Venta Total</div></div>
+    <div class="rs"><div class="rs-v" id="rs-prom">10.6</div><div class="rs-l">Prom/Vendedor</div></div>
+    <div class="rs"><div class="rs-v" id="rs-sobre">17</div><div class="rs-l">Sobre Cuota</div></div>
+  </div>
+
+  <div class="scroll-hint">← Desliza · Nombre fijo</div>
+  <div class="rank-wrap">
+    <table class="rank-tbl">
+      <thead>
+        <tr>
+          <th style="width:28px">#</th>
+          <th class="left">VENDEDOR</th>
+          <th>ESQ</th>
+          <th>INGRESO</th>
+          <th>FEB-26</th>
+          <th>MAR-26</th>
+          <th style="background:#ED7D31">ABRIL</th>
+          <th>PROY</th>
+          <th>GAP</th>
+          <th>CLUSTER</th>
+        </tr>
+      </thead>
+      <tbody id="rank-body"></tbody>
+    </table>
+  </div>
+  <div class="footer">Generado el 29 de Abril 2026 &nbsp;|&nbsp; Canal Fija — Gerencia Comercial</div>
+</div>
+</div>
+
+<script>
+const DB={"vendors": [{"zonal": "AREQUIPA", "supervisor": "ZARRAGA HENRIQUEZ SIMON ENRIQUE", "vendedor": "CHICLLASTO CHICLLASTO CHEENI", "short": "CHEENI CHICLLASTO", "esquema": "COM", "ingreso": "2025>=", "feb": 30, "mar": 34, "abril": 26, "proy": 28, "gap": 12, "gap_mar": -8, "cluster": "Sobre Cuota"}, {"zonal": "AREQUIPA", "supervisor": "ZARRAGA HENRIQUEZ SIMON ENRIQUE", "vendedor": "CHOQUE ALARCON NILDA VISIA", "short": "NILDA CHOQUE", "esquema": "COM", "ingreso": "2025>=", "feb": 23, "mar": 23, "abril": 22, "proy": 24, "gap": 8, "gap_mar": -1, "cluster": "Sobre Cuota"}, {"zonal": "AREQUIPA", "supervisor": "ZARRAGA HENRIQUEZ SIMON ENRIQUE", "vendedor": "ACUÑA SANCHEZ JACOB", "short": "JACOB ACUÑA", "esquema": "COM", "ingreso": "2025>=", "feb": 23, "mar": 50, "abril": 16, "proy": 17, "gap": 2, "gap_mar": -34, "cluster": "Sobre Cuota"}, {"zonal": "AREQUIPA", "supervisor": "ZARRAGA HENRIQUEZ SIMON ENRIQUE", "vendedor": "CHOQUE ALARCON MERY LUCY", "short": "MERY CHOQUE", "esquema": "COM", "ingreso": "Mar-26", "feb": 0, "mar": 6, "abril": 15, "proy": 16, "gap": 1, "gap_mar": 9, "cluster": "Sobre Cuota"}, {"zonal": "AREQUIPA", "supervisor": "MENDOZA BARRIOS PAOLO BRAYLLANT", "vendedor": "ROQUE LOPEZ LIZBETH BERTHA", "short": "LIZBETH ROQUE", "esquema": "PLA", "ingreso": "2025>=", "feb": 18, "mar": 18, "abril": 14, "proy": 15, "gap": 0, "gap_mar": -4, "cluster": "En Cuota"}, {"zonal": "AREQUIPA", "supervisor": "ZARRAGA HENRIQUEZ SIMON ENRIQUE", "vendedor": "ZUÑIGA ROMERO RODRIGO ALAIN", "short": "RODRIGO ZUÑIGA", "esquema": "COM", "ingreso": "Feb-26", "feb": 0, "mar": 25, "abril": 14, "proy": 15, "gap": 0, "gap_mar": -11, "cluster": "En Cuota"}, {"zonal": "AREQUIPA", "supervisor": "ZARRAGA HENRIQUEZ SIMON ENRIQUE", "vendedor": "MENA  APAZA CHRISTIAN PAVEL", "short": "CHRISTIAN MENA", "esquema": "COM", "ingreso": "2025>=", "feb": 16, "mar": 21, "abril": 13, "proy": 14, "gap": -1, "gap_mar": -8, "cluster": "Próximo"}, {"zonal": "AREQUIPA", "supervisor": "MENDOZA BARRIOS PAOLO BRAYLLANT", "vendedor": "MONTES FERNANDEZ ISABEL ORFELINA", "short": "ISABEL MONTES", "esquema": "PLA", "ingreso": "2025>=", "feb": 16, "mar": 14, "abril": 12, "proy": 13, "gap": -2, "gap_mar": -2, "cluster": "Próximo"}, {"zonal": "AREQUIPA", "supervisor": "ZARRAGA HENRIQUEZ SIMON ENRIQUE", "vendedor": "ZUÑIGA SALAS MAYELA MAGDALEYNE", "short": "MAYELA ZUÑIGA", "esquema": "COM", "ingreso": "2025>=", "feb": 17, "mar": 17, "abril": 12, "proy": 13, "gap": -2, "gap_mar": -5, "cluster": "Próximo"}, {"zonal": "AREQUIPA", "supervisor": "MENDOZA BARRIOS PAOLO BRAYLLANT", "vendedor": "ZEGARRA PINTO YOSSUAND LEONARDO", "short": "YOSSUAND ZEGARRA", "esquema": "COM", "ingreso": "2025>=", "feb": 13, "mar": 14, "abril": 11, "proy": 12, "gap": -3, "gap_mar": -3, "cluster": "Próximo"}, {"zonal": "AREQUIPA", "supervisor": "MENDOZA BARRIOS PAOLO BRAYLLANT", "vendedor": "DEL CARPIO NAVARRO SANDRA ROCIO", "short": "SANDRA DEL", "esquema": "COM", "ingreso": "Mar-26", "feb": 0, "mar": 0, "abril": 10, "proy": 11, "gap": -4, "gap_mar": 10, "cluster": "Próximo"}, {"zonal": "AREQUIPA", "supervisor": "MENDOZA BARRIOS PAOLO BRAYLLANT", "vendedor": "GUTIERREZ KUONG MARIA DEL CARMEN CLARA", "short": "MARIA GUTIERREZ", "esquema": "PLA", "ingreso": "2025>=", "feb": 10, "mar": 12, "abril": 10, "proy": 11, "gap": -4, "gap_mar": -2, "cluster": "Próximo"}, {"zonal": "AREQUIPA", "supervisor": "MENDOZA BARRIOS PAOLO BRAYLLANT", "vendedor": "QUISPE GOMEZ HELMA HERLINDA", "short": "HELMA QUISPE", "esquema": "PLA", "ingreso": "2025>=", "feb": 10, "mar": 13, "abril": 10, "proy": 11, "gap": -4, "gap_mar": -3, "cluster": "Próximo"}, {"zonal": "AREQUIPA", "supervisor": "ZEBALLOS ESCOBAR KAREN YULEISY", "vendedor": "CHIRINOS LLERENA ELIZABETH FRANCISCA", "short": "ELIZABETH CHIRINOS", "esquema": "PAR", "ingreso": "2025>=", "feb": 10, "mar": 11, "abril": 10, "proy": 11, "gap": -4, "gap_mar": -1, "cluster": "Próximo"}, {"zonal": "AREQUIPA", "supervisor": "MENDOZA BARRIOS PAOLO BRAYLLANT", "vendedor": "FERNANDEZ GUERRA MARK BRYAN", "short": "MARK FERNANDEZ", "esquema": "PLA", "ingreso": "2025>=", "feb": 11, "mar": 14, "abril": 8, "proy": 9, "gap": -6, "gap_mar": -6, "cluster": "Medio"}, {"zonal": "AREQUIPA", "supervisor": "MENDOZA BARRIOS PAOLO BRAYLLANT", "vendedor": "HUANCCO MENDOZA JHONATAN", "short": "JHONATAN HUANCCO", "esquema": "COM", "ingreso": "Ene-26", "feb": 13, "mar": 19, "abril": 8, "proy": 9, "gap": -6, "gap_mar": -11, "cluster": "Medio"}, {"zonal": "AREQUIPA", "supervisor": "MENDOZA BARRIOS PAOLO BRAYLLANT", "vendedor": "VALDEZ GARCIA VICTOR ROBER", "short": "VICTOR VALDEZ", "esquema": "PLA", "ingreso": "2025>=", "feb": 10, "mar": 10, "abril": 8, "proy": 9, "gap": -6, "gap_mar": -2, "cluster": "Medio"}, {"zonal": "AREQUIPA", "supervisor": "MENDOZA BARRIOS PAOLO BRAYLLANT", "vendedor": "MAYNA SUNI ERIKA", "short": "ERIKA MAYNA", "esquema": "PLA", "ingreso": "2025>=", "feb": 9, "mar": 10, "abril": 6, "proy": 6, "gap": -8, "gap_mar": -4, "cluster": "Medio"}, {"zonal": "AREQUIPA", "supervisor": "ZARRAGA HENRIQUEZ SIMON ENRIQUE", "vendedor": "TINTA RONDON MARÍA FERNANDA DEL CARMEN", "short": "MARÍA TINTA", "esquema": "COM", "ingreso": "Abr-26", "feb": 0, "mar": 0, "abril": 6, "proy": 6, "gap": -8, "gap_mar": 6, "cluster": "Medio"}, {"zonal": "AREQUIPA", "supervisor": "ZARRAGA HENRIQUEZ SIMON ENRIQUE", "vendedor": "ZAPANA ARAPA MAX ADERLEY", "short": "MAX ZAPANA", "esquema": "COM", "ingreso": "2025>=", "feb": 9, "mar": 10, "abril": 6, "proy": 6, "gap": -8, "gap_mar": -4, "cluster": "Medio"}, {"zonal": "AREQUIPA", "supervisor": "ZEBALLOS ESCOBAR KAREN YULEISY", "vendedor": "CAYO MAMANI DE URDAY KATHERYN CYNTHIA", "short": "KATHERYN CAYO", "esquema": "COM", "ingreso": "Feb-26", "feb": 1, "mar": 10, "abril": 2, "proy": 2, "gap": -12, "gap_mar": -8, "cluster": "Bajo"}, {"zonal": "AREQUIPA", "supervisor": "MENDOZA BARRIOS PAOLO BRAYLLANT", "vendedor": "DOMINGUEZ JUAREZ JOCINEY ALEXANDER", "short": "JOCINEY DOMINGUEZ", "esquema": "COM", "ingreso": "2025>=", "feb": 8, "mar": 10, "abril": 1, "proy": 1, "gap": -13, "gap_mar": -9, "cluster": "Bajo"}, {"zonal": "CHIMBOTE", "supervisor": "CHAVEZ VIZALOTE MARIA DEL PILAR", "vendedor": "TOMAS FLORES DAMPER ADRIAN", "short": "DAMPER TOMAS", "esquema": "COM", "ingreso": "2025>=", "feb": 45, "mar": 45, "abril": 43, "proy": 46, "gap": 29, "gap_mar": -2, "cluster": "Sobre Cuota"}, {"zonal": "CHIMBOTE", "supervisor": "CHAVEZ VIZALOTE MARIA DEL PILAR", "vendedor": "VILLAR GONZALES JOSE ALEJANDRO", "short": "JOSE VILLAR", "esquema": "COM", "ingreso": "2025>=", "feb": 39, "mar": 28, "abril": 22, "proy": 24, "gap": 8, "gap_mar": -6, "cluster": "Sobre Cuota"}, {"zonal": "CHIMBOTE", "supervisor": "CHAVEZ VIZALOTE MARIA DEL PILAR", "vendedor": "IPARRAGUIRRE DIAZ JEYNMY ANDREA", "short": "JEYNMY IPARRAGUIRRE", "esquema": "PLA", "ingreso": "2025>=", "feb": 18, "mar": 0, "abril": 14, "proy": 15, "gap": 0, "gap_mar": 14, "cluster": "En Cuota"}, {"zonal": "CHIMBOTE", "supervisor": "CHAVEZ VIZALOTE MARIA DEL PILAR", "vendedor": "LOLY  BELTRAN   NILTON ORLANDO", "short": "NILTON LOLY", "esquema": "PLA", "ingreso": "2025>=", "feb": 0, "mar": 16, "abril": 14, "proy": 15, "gap": 0, "gap_mar": -2, "cluster": "En Cuota"}, {"zonal": "CHIMBOTE", "supervisor": "CHAVEZ VIZALOTE MARIA DEL PILAR", "vendedor": "ROJAS QUEZADA KAREN JUDITH", "short": "KAREN ROJAS", "esquema": "PLA", "ingreso": "2025>=", "feb": 20, "mar": 19, "abril": 12, "proy": 13, "gap": -2, "gap_mar": -7, "cluster": "Próximo"}, {"zonal": "CHIMBOTE", "supervisor": "CHAVEZ VIZALOTE MARIA DEL PILAR", "vendedor": "NIQUEN ESQUECHE EDWARD DANY", "short": "EDWARD NIQUEN", "esquema": "PLA", "ingreso": "2025>=", "feb": 19, "mar": 18, "abril": 11, "proy": 12, "gap": -3, "gap_mar": -7, "cluster": "Próximo"}, {"zonal": "CHIMBOTE", "supervisor": "CHAVEZ VIZALOTE MARIA DEL PILAR", "vendedor": "VALERIO  FAJARDO PATRICIA", "short": "PATRICIA VALERIO", "esquema": "PLA", "ingreso": "2025>=", "feb": 19, "mar": 17, "abril": 11, "proy": 12, "gap": -3, "gap_mar": -6, "cluster": "Próximo"}, {"zonal": "CHIMBOTE", "supervisor": "CHAVEZ VIZALOTE MARIA DEL PILAR", "vendedor": "ROMERO RAFAILE YANET CÁNDIDA", "short": "YANET ROMERO", "esquema": "PLA", "ingreso": "Mar-26", "feb": 0, "mar": 8, "abril": 10, "proy": 11, "gap": -4, "gap_mar": 2, "cluster": "Próximo"}, {"zonal": "CHIMBOTE", "supervisor": "CHAVEZ VIZALOTE MARIA DEL PILAR", "vendedor": "VILLEGAS CHÁVEZ MIGUEL ANGEL", "short": "MIGUEL VILLEGAS", "esquema": "PLA", "ingreso": "2025>=", "feb": 18, "mar": 19, "abril": 10, "proy": 11, "gap": -4, "gap_mar": -9, "cluster": "Próximo"}, {"zonal": "CHIMBOTE", "supervisor": "CHAVEZ VIZALOTE MARIA DEL PILAR", "vendedor": "RENTERIA ALBITRES EDWAR ANTHONY", "short": "EDWAR RENTERIA", "esquema": "PLA", "ingreso": "2025>=", "feb": 17, "mar": 17, "abril": 7, "proy": 8, "gap": -7, "gap_mar": -10, "cluster": "Medio"}, {"zonal": "CHIMBOTE", "supervisor": "CHAVEZ VIZALOTE MARIA DEL PILAR", "vendedor": "WILLIAMS LLANOS JIN SMITH", "short": "JIN WILLIAMS", "esquema": "COM", "ingreso": "2025>=", "feb": 7, "mar": 9, "abril": 7, "proy": 8, "gap": -7, "gap_mar": -2, "cluster": "Medio"}, {"zonal": "CHIMBOTE", "supervisor": "CHAVEZ VIZALOTE MARIA DEL PILAR", "vendedor": "GUERRA  CALDAS CESAR ALBERTO", "short": "CESAR GUERRA", "esquema": "PLA", "ingreso": "Ene-26", "feb": 12, "mar": 12, "abril": 4, "proy": 4, "gap": -10, "gap_mar": -8, "cluster": "Bajo"}, {"zonal": "CHIMBOTE", "supervisor": "CHAVEZ VIZALOTE MARIA DEL PILAR", "vendedor": "MORENO CRUZADO HILDA", "short": "HILDA MORENO", "esquema": "COM", "ingreso": "Abr-26", "feb": 0, "mar": 0, "abril": 0, "proy": 0, "gap": -14, "gap_mar": 0, "cluster": "Sin Venta"}, {"zonal": "CHIMBOTE", "supervisor": "TORRES MORENO MANUEL RENATO", "vendedor": "GRADOS DE LA CRUZ JONATHAN CRISTHIAN", "short": "JONATHAN GRADOS", "esquema": "COM", "ingreso": "Abr-26", "feb": 0, "mar": 0, "abril": 0, "proy": 0, "gap": -14, "gap_mar": 0, "cluster": "Sin Venta"}, {"zonal": "CHIMBOTE", "supervisor": "TORRES MORENO MANUEL RENATO", "vendedor": "UGAZ RODRIGUEZ KATHERYN MARILEYDY", "short": "KATHERYN UGAZ", "esquema": "COM", "ingreso": "Abr-26", "feb": 0, "mar": 0, "abril": 0, "proy": 0, "gap": -14, "gap_mar": 0, "cluster": "Sin Venta"}, {"zonal": "HUARAZ", "supervisor": "PAIVA ZARATE ALDO WILLIAMS", "vendedor": "INCIO PORTAL JOSE MANUEL", "short": "JOSE INCIO", "esquema": "PLA", "ingreso": "2025>=", "feb": 16, "mar": 14, "abril": 15, "proy": 16, "gap": 1, "gap_mar": 1, "cluster": "Sobre Cuota"}, {"zonal": "HUARAZ", "supervisor": "PAIVA ZARATE ALDO WILLIAMS", "vendedor": "DEPAZ  PAUCAR EDUARD JESUS", "short": "EDUARD DEPAZ", "esquema": "COM", "ingreso": "2025>=", "feb": 13, "mar": 15, "abril": 11, "proy": 12, "gap": -3, "gap_mar": -4, "cluster": "Próximo"}, {"zonal": "HUARAZ", "supervisor": "PAIVA ZARATE ALDO WILLIAMS", "vendedor": "VEGA GOMEZ LUCI BEATRIZ", "short": "LUCI VEGA", "esquema": "PLA", "ingreso": "2025>=", "feb": 10, "mar": 12, "abril": 7, "proy": 8, "gap": -7, "gap_mar": -5, "cluster": "Medio"}, {"zonal": "HUARAZ", "supervisor": "PAIVA ZARATE ALDO WILLIAMS", "vendedor": "CADILLO GUTIERREZ ALICIA VIOLETA", "short": "ALICIA CADILLO", "esquema": "PLA", "ingreso": "Ene-26", "feb": 8, "mar": 11, "abril": 5, "proy": 5, "gap": -9, "gap_mar": -6, "cluster": "Medio"}, {"zonal": "HUARAZ", "supervisor": "PAIVA ZARATE ALDO WILLIAMS", "vendedor": "TINOCO ROMERO ROSANA DEL ROSARIO", "short": "ROSANA TINOCO", "esquema": "PLA", "ingreso": "2025>=", "feb": 9, "mar": 11, "abril": 4, "proy": 4, "gap": -10, "gap_mar": -7, "cluster": "Bajo"}, {"zonal": "HUARAZ", "supervisor": "PAIVA ZARATE ALDO WILLIAMS", "vendedor": "MILLA MORALES ALEX ABRAHAM", "short": "ALEX MILLA", "esquema": "PLA", "ingreso": "Ene-26", "feb": 6, "mar": 10, "abril": 3, "proy": 3, "gap": -11, "gap_mar": -7, "cluster": "Bajo"}, {"zonal": "HUARAZ", "supervisor": "PAIVA ZARATE ALDO WILLIAMS", "vendedor": "MENDOZA  MENDOZA ANDREA ESTEFANI", "short": "ANDREA MENDOZA", "esquema": "PLA", "ingreso": "2025>=", "feb": 0, "mar": 0, "abril": 2, "proy": 2, "gap": -12, "gap_mar": 2, "cluster": "Bajo"}, {"zonal": "ILO", "supervisor": "GOMEZ PALZA CAROLINA MERCEDES", "vendedor": "NICHO PINTO VALERIA LUCIANA", "short": "VALERIA NICHO", "esquema": "PLA", "ingreso": "2025>=", "feb": 15, "mar": 17, "abril": 15, "proy": 16, "gap": 1, "gap_mar": -2, "cluster": "Sobre Cuota"}, {"zonal": "ILO", "supervisor": "GOMEZ PALZA CAROLINA MERCEDES", "vendedor": "PAREDES MEZA KATHERINE FORTUNATA", "short": "KATHERINE PAREDES", "esquema": "PLA", "ingreso": "2025>=", "feb": 15, "mar": 17, "abril": 14, "proy": 15, "gap": 0, "gap_mar": -3, "cluster": "En Cuota"}, {"zonal": "ILO", "supervisor": "GOMEZ PALZA CAROLINA MERCEDES", "vendedor": "NICHO PINTO KAREN MILAGROS", "short": "KAREN NICHO", "esquema": "COM", "ingreso": "Abr-26", "feb": 0, "mar": 0, "abril": 6, "proy": 6, "gap": -8, "gap_mar": 6, "cluster": "Medio"}, {"zonal": "ILO", "supervisor": "GOMEZ PALZA CAROLINA MERCEDES", "vendedor": "FLORES CUAYLA  GLORIA ILDA", "short": "GLORIA FLORES", "esquema": "PLA", "ingreso": "Abr-26", "feb": 0, "mar": 0, "abril": 3, "proy": 3, "gap": -11, "gap_mar": 3, "cluster": "Bajo"}, {"zonal": "NORTE CHICO", "supervisor": "BEJAR ESPINOZA YONA", "vendedor": "ESPADA GUARDALES LUCERO MAGALY", "short": "LUCERO ESPADA", "esquema": "PLA", "ingreso": "Abr-26", "feb": 0, "mar": 0, "abril": 13, "proy": 14, "gap": -1, "gap_mar": 13, "cluster": "Próximo"}, {"zonal": "NORTE CHICO", "supervisor": "BEJAR ESPINOZA YONA", "vendedor": "RAYMUNDO SANCHEZ  OVID EDGAR", "short": "OVID RAYMUNDO", "esquema": "COM", "ingreso": "Feb-26", "feb": 3, "mar": 9, "abril": 11, "proy": 12, "gap": -3, "gap_mar": 2, "cluster": "Próximo"}, {"zonal": "NORTE CHICO", "supervisor": "BEJAR ESPINOZA YONA", "vendedor": "FLORES  YUDANCY CAROLINA", "short": "CAROLINA FLORES", "esquema": "PLA", "ingreso": "Feb-26", "feb": 2, "mar": 9, "abril": 6, "proy": 6, "gap": -8, "gap_mar": -3, "cluster": "Medio"}, {"zonal": "NORTE CHICO", "supervisor": "BEJAR ESPINOZA YONA", "vendedor": "CANTARO GARAY JOHN FOSTER", "short": "JOHN CANTARO", "esquema": "COM", "ingreso": "Abr-26", "feb": 0, "mar": 0, "abril": 2, "proy": 2, "gap": -12, "gap_mar": 2, "cluster": "Bajo"}, {"zonal": "NORTE CHICO", "supervisor": "BEJAR ESPINOZA YONA", "vendedor": "VILLALVA VELASQUEZ GUSTAVO", "short": "GUSTAVO VILLALVA", "esquema": "PLA", "ingreso": "Mar-26", "feb": 0, "mar": 0, "abril": 2, "proy": 2, "gap": -12, "gap_mar": 2, "cluster": "Bajo"}, {"zonal": "TACNA", "supervisor": "RAMOS HUAMAN CARMEN ROSA", "vendedor": "AGUILAR SALAS GUILLERMO DANIEL", "short": "GUILLERMO AGUILAR", "esquema": "PLA", "ingreso": "2025>=", "feb": 12, "mar": 11, "abril": 27, "proy": 29, "gap": 13, "gap_mar": 16, "cluster": "Sobre Cuota"}, {"zonal": "TACNA", "supervisor": "TORRES VARGAS JESUS ALVARO", "vendedor": "CHACÓN HUAYCA MARÍA ESTHER", "short": "MARÍA CHACÓN", "esquema": "PLA", "ingreso": "Ene-26", "feb": 26, "mar": 26, "abril": 23, "proy": 25, "gap": 9, "gap_mar": -3, "cluster": "Sobre Cuota"}, {"zonal": "TACNA", "supervisor": "TORRES VARGAS JESUS ALVARO", "vendedor": "MACHACA CHOQUE KELLY JACKELINE", "short": "KELLY MACHACA", "esquema": "PLA", "ingreso": "Mar-26", "feb": 0, "mar": 13, "abril": 20, "proy": 21, "gap": 6, "gap_mar": 7, "cluster": "Sobre Cuota"}, {"zonal": "TACNA", "supervisor": "GARCIA ESPINOZA LEONEL WILMER", "vendedor": "LADINO CHUQUIMIA ROSCIEL YULIET", "short": "ROSCIEL LADINO", "esquema": "PLA", "ingreso": "Mar-26", "feb": 0, "mar": 18, "abril": 19, "proy": 20, "gap": 5, "gap_mar": 1, "cluster": "Sobre Cuota"}, {"zonal": "TACNA", "supervisor": "RAMOS HUAMAN CARMEN ROSA", "vendedor": "LOZA CARRANZA EDWARD ORLANDO", "short": "EDWARD LOZA", "esquema": "PLA", "ingreso": "2025>=", "feb": 16, "mar": 17, "abril": 19, "proy": 20, "gap": 5, "gap_mar": 2, "cluster": "Sobre Cuota"}, {"zonal": "TACNA", "supervisor": "TORRES VARGAS JESUS ALVARO", "vendedor": "CHIPANA  RENGIFO OSCAR ALEXIS", "short": "OSCAR CHIPANA", "esquema": "PLA", "ingreso": "Ene-26", "feb": 19, "mar": 27, "abril": 18, "proy": 19, "gap": 4, "gap_mar": -9, "cluster": "Sobre Cuota"}, {"zonal": "TACNA", "supervisor": "TORRES VARGAS JESUS ALVARO", "vendedor": "ATENCIO CHOQUEÑA SANDRO", "short": "SANDRO ATENCIO", "esquema": "PLA", "ingreso": "Feb-26", "feb": 2, "mar": 9, "abril": 17, "proy": 18, "gap": 3, "gap_mar": 8, "cluster": "Sobre Cuota"}, {"zonal": "TACNA", "supervisor": "GARCIA ESPINOZA LEONEL WILMER", "vendedor": "GUTIERREZ HUILLCA AYDEE", "short": "AYDEE GUTIERREZ", "esquema": "PLA", "ingreso": "2025>=", "feb": 21, "mar": 23, "abril": 16, "proy": 17, "gap": 2, "gap_mar": -7, "cluster": "Sobre Cuota"}, {"zonal": "TACNA", "supervisor": "GARCIA ESPINOZA LEONEL WILMER", "vendedor": "HUAMAN ORTEGA DELIA FLOR", "short": "DELIA HUAMAN", "esquema": "PLA", "ingreso": "2025>=", "feb": 20, "mar": 22, "abril": 14, "proy": 15, "gap": 0, "gap_mar": -8, "cluster": "En Cuota"}, {"zonal": "TACNA", "supervisor": "RAMOS HUAMAN CARMEN ROSA", "vendedor": "GALLEGOS PALOMINO JORGE RODRIGO", "short": "JORGE GALLEGOS", "esquema": "PLA", "ingreso": "2025>=", "feb": 11, "mar": 22, "abril": 13, "proy": 14, "gap": -1, "gap_mar": -9, "cluster": "Próximo"}, {"zonal": "TACNA", "supervisor": "RAMOS HUAMAN CARMEN ROSA", "vendedor": "RAMOS HUAMAN MAGALY DEL ROSARIO", "short": "MAGALY RAMOS", "esquema": "PLA", "ingreso": "2025>=", "feb": 16, "mar": 13, "abril": 13, "proy": 14, "gap": -1, "gap_mar": 0, "cluster": "Próximo"}, {"zonal": "TACNA", "supervisor": "RAMOS HUAMAN CARMEN ROSA", "vendedor": "CASSAÑO GIL MIGUEL ANGELO", "short": "MIGUEL CASSAÑO", "esquema": "PLA", "ingreso": "2025>=", "feb": 12, "mar": 13, "abril": 12, "proy": 13, "gap": -2, "gap_mar": -1, "cluster": "Próximo"}, {"zonal": "TACNA", "supervisor": "GARCIA ESPINOZA LEONEL WILMER", "vendedor": "ESPINOZA  ROMERO MARINA SUSSETY", "short": "MARINA ESPINOZA", "esquema": "PLA", "ingreso": "2025>=", "feb": 17, "mar": 17, "abril": 11, "proy": 12, "gap": -3, "gap_mar": -6, "cluster": "Próximo"}, {"zonal": "TACNA", "supervisor": "GARCIA ESPINOZA LEONEL WILMER", "vendedor": "MORENO CHARCA RUDDY MARGOTH", "short": "RUDDY MORENO", "esquema": "PLA", "ingreso": "2025>=", "feb": 12, "mar": 13, "abril": 11, "proy": 12, "gap": -3, "gap_mar": -2, "cluster": "Próximo"}, {"zonal": "TACNA", "supervisor": "GARCIA ESPINOZA LEONEL WILMER", "vendedor": "VERA  CORDOVA CARMEN GABRIELA", "short": "CARMEN VERA", "esquema": "PLA", "ingreso": "2025>=", "feb": 14, "mar": 13, "abril": 11, "proy": 12, "gap": -3, "gap_mar": -2, "cluster": "Próximo"}, {"zonal": "TACNA", "supervisor": "TORRES VARGAS JESUS ALVARO", "vendedor": "FERNANDEZ YUFRA JEREMY JASON", "short": "JEREMY FERNANDEZ", "esquema": "PLA", "ingreso": "Mar-26", "feb": 0, "mar": 9, "abril": 11, "proy": 12, "gap": -3, "gap_mar": 2, "cluster": "Próximo"}, {"zonal": "TACNA", "supervisor": "GARCIA ESPINOZA LEONEL WILMER", "vendedor": "FERNANDEZ GUTIERREZ FABRIZZIO MARCELO", "short": "FABRIZZIO FERNANDEZ", "esquema": "PLA", "ingreso": "2025>=", "feb": 14, "mar": 19, "abril": 10, "proy": 11, "gap": -4, "gap_mar": -9, "cluster": "Próximo"}, {"zonal": "TACNA", "supervisor": "GARCIA ESPINOZA LEONEL WILMER", "vendedor": "HUAYTA CONDORI KLUIVERTH BRIAN", "short": "KLUIVERTH HUAYTA", "esquema": "PLA", "ingreso": "2025>=", "feb": 29, "mar": 14, "abril": 10, "proy": 11, "gap": -4, "gap_mar": -4, "cluster": "Próximo"}, {"zonal": "TACNA", "supervisor": "GARCIA ESPINOZA LEONEL WILMER", "vendedor": "LIVIA CARRANZA PAUL JHORDAN", "short": "PAUL LIVIA", "esquema": "PLA", "ingreso": "2025>=", "feb": 12, "mar": 14, "abril": 10, "proy": 11, "gap": -4, "gap_mar": -4, "cluster": "Próximo"}, {"zonal": "TACNA", "supervisor": "GARCIA ESPINOZA LEONEL WILMER", "vendedor": "VIZCARRA  CONDORI LUIS SANTIAGO", "short": "LUIS VIZCARRA", "esquema": "PLA", "ingreso": "Ene-26", "feb": 18, "mar": 20, "abril": 10, "proy": 11, "gap": -4, "gap_mar": -10, "cluster": "Próximo"}, {"zonal": "TACNA", "supervisor": "GARCIA ESPINOZA LEONEL WILMER", "vendedor": "RAMOS  RODRIGUEZ YULIANA NOEMI", "short": "YULIANA RAMOS", "esquema": "PLA", "ingreso": "2025>=", "feb": 8, "mar": 11, "abril": 9, "proy": 10, "gap": -5, "gap_mar": -2, "cluster": "Medio"}, {"zonal": "TACNA", "supervisor": "RAMOS HUAMAN CARMEN ROSA", "vendedor": "LUJAN SALAZAR JHONY GIORDANO", "short": "JHONY LUJAN", "esquema": "PLA", "ingreso": "2025>=", "feb": 14, "mar": 16, "abril": 9, "proy": 10, "gap": -5, "gap_mar": -7, "cluster": "Medio"}, {"zonal": "TACNA", "supervisor": "RAMOS HUAMAN CARMEN ROSA", "vendedor": "VARGAS  AQUINO JOSÉ JONATAN", "short": "JOSÉ VARGAS", "esquema": "PLA", "ingreso": "2025>=", "feb": 13, "mar": 17, "abril": 9, "proy": 10, "gap": -5, "gap_mar": -8, "cluster": "Medio"}, {"zonal": "TACNA", "supervisor": "RAMOS HUAMAN CARMEN ROSA", "vendedor": "CURO  POMA JOEL JORGE", "short": "JOEL CURO", "esquema": "PLA", "ingreso": "Mar-26", "feb": 0, "mar": 6, "abril": 8, "proy": 9, "gap": -6, "gap_mar": 2, "cluster": "Medio"}, {"zonal": "TACNA", "supervisor": "RAMOS HUAMAN CARMEN ROSA", "vendedor": "GARCIA CARPENA FIORELLA VALERY", "short": "FIORELLA GARCIA", "esquema": "PLA", "ingreso": "2025>=", "feb": 15, "mar": 13, "abril": 8, "proy": 9, "gap": -6, "gap_mar": -5, "cluster": "Medio"}, {"zonal": "TACNA", "supervisor": "RAMOS HUAMAN CARMEN ROSA", "vendedor": "FLORES MALDONADO SHIOMARA YUDITH", "short": "SHIOMARA FLORES", "esquema": "PLA", "ingreso": "Ene-26", "feb": 11, "mar": 12, "abril": 7, "proy": 8, "gap": -7, "gap_mar": -5, "cluster": "Medio"}, {"zonal": "TACNA", "supervisor": "GARCIA ESPINOZA LEONEL WILMER", "vendedor": "CHOQUE CASTILLO NELLY", "short": "NELLY CHOQUE", "esquema": "PLA", "ingreso": "2025>=", "feb": 16, "mar": 15, "abril": 6, "proy": 6, "gap": -8, "gap_mar": -9, "cluster": "Medio"}, {"zonal": "TACNA", "supervisor": "RAMOS HUAMAN CARMEN ROSA", "vendedor": "LLACHO PACHECO VICTOR ENRIQUE", "short": "VICTOR LLACHO", "esquema": "PLA", "ingreso": "2025>=", "feb": 14, "mar": 17, "abril": 6, "proy": 6, "gap": -8, "gap_mar": -11, "cluster": "Medio"}, {"zonal": "TACNA", "supervisor": "GARCIA ESPINOZA LEONEL WILMER", "vendedor": "FERNÁNDEZ COPARI MIDUARD ALEX", "short": "MIDUARD FERNÁNDEZ", "esquema": "COM", "ingreso": "Abr-26", "feb": 0, "mar": 0, "abril": 2, "proy": 2, "gap": -12, "gap_mar": 2, "cluster": "Bajo"}, {"zonal": "TRUJILLO", "supervisor": "ZAVALETA PUMACHAICO MARIA ELVIA", "vendedor": "BRICEÑO SALVADOR MAGDALENA", "short": "MAGDALENA BRICEÑO", "esquema": "PLA", "ingreso": "2025>=", "feb": 16, "mar": 17, "abril": 16, "proy": 17, "gap": 2, "gap_mar": -1, "cluster": "Sobre Cuota"}, {"zonal": "TRUJILLO", "supervisor": "ZAVALETA PUMACHAICO MARIA ELVIA", "vendedor": "HARO BOCANEGRA YOHES NOHEL", "short": "YOHES HARO", "esquema": "PLA", "ingreso": "Ene-26", "feb": 13, "mar": 11, "abril": 14, "proy": 15, "gap": 0, "gap_mar": 3, "cluster": "En Cuota"}, {"zonal": "TRUJILLO", "supervisor": "ZAVALETA PUMACHAICO MARIA ELVIA", "vendedor": "SÁNCHEZ  POLO ADRIANA", "short": "ADRIANA SÁNCHEZ", "esquema": "PLA", "ingreso": "2025>=", "feb": 0, "mar": 5, "abril": 13, "proy": 14, "gap": -1, "gap_mar": 8, "cluster": "Próximo"}, {"zonal": "TRUJILLO", "supervisor": "ZAVALETA PUMACHAICO MARIA ELVIA", "vendedor": "ZAVALETA  PUMACHAICO   MARÍA ELVIA", "short": "MARÍA ZAVALETA", "esquema": "PLA", "ingreso": "2025>=", "feb": 10, "mar": 7, "abril": 11, "proy": 12, "gap": -3, "gap_mar": 4, "cluster": "Próximo"}, {"zonal": "TRUJILLO", "supervisor": "ZAVALETA PUMACHAICO MARIA ELVIA", "vendedor": "BAZAN ZAMORA HEIDY DEL CARMEN", "short": "HEIDY BAZAN", "esquema": "PLA", "ingreso": "2025>=", "feb": 12, "mar": 12, "abril": 9, "proy": 10, "gap": -5, "gap_mar": -3, "cluster": "Medio"}, {"zonal": "TRUJILLO", "supervisor": "ZAVALETA PUMACHAICO MARIA ELVIA", "vendedor": "ROMERO PANDURO JUAN DE DIOS", "short": "JUAN ROMERO", "esquema": "COM", "ingreso": "Ene-26", "feb": 13, "mar": 11, "abril": 7, "proy": 8, "gap": -7, "gap_mar": -4, "cluster": "Medio"}, {"zonal": "TRUJILLO", "supervisor": "ZAVALETA PUMACHAICO MARIA ELVIA", "vendedor": "RAMOS PAREDES JOAN SEBASTIAN", "short": "JOAN RAMOS", "esquema": "COM", "ingreso": "Abr-26", "feb": 0, "mar": 0, "abril": 2, "proy": 2, "gap": -12, "gap_mar": 2, "cluster": "Bajo"}, {"zonal": "TRUJILLO", "supervisor": "ZAVALETA PUMACHAICO MARIA ELVIA", "vendedor": "TIRADO GARCIA IRVING ENRIQUE", "short": "IRVING TIRADO", "esquema": "COM", "ingreso": "Feb-26", "feb": 13, "mar": 11, "abril": 2, "proy": 2, "gap": -12, "gap_mar": -9, "cluster": "Bajo"}, {"zonal": "TRUJILLO", "supervisor": "ZAVALETA PUMACHAICO MARIA ELVIA", "vendedor": "HUERTAS HARO IVONNE JENNIFER", "short": "IVONNE HUERTAS", "esquema": "COM", "ingreso": "Abr-26", "feb": 0, "mar": 0, "abril": 1, "proy": 1, "gap": -13, "gap_mar": 1, "cluster": "Bajo"}, {"zonal": "TRUJILLO", "supervisor": "CORDOVA CORDOVA GILDA ELIS", "vendedor": "GUTIERREZ BENITES OSCAR PATRICIO", "short": "OSCAR GUTIERREZ", "esquema": "COM", "ingreso": "Abr-26", "feb": 0, "mar": 0, "abril": 0, "proy": 0, "gap": -14, "gap_mar": 0, "cluster": "Sin Venta"}], "supervisors": {"AREQUIPA": ["MENDOZA BARRIOS PAOLO BRAYLLANT", "ZARRAGA HENRIQUEZ SIMON ENRIQUE", "ZEBALLOS ESCOBAR KAREN YULEISY"], "CHIMBOTE": ["CHAVEZ VIZALOTE MARIA DEL PILAR", "TORRES MORENO MANUEL RENATO"], "HUARAZ": ["PAIVA ZARATE ALDO WILLIAMS"], "ILO": ["GOMEZ PALZA CAROLINA MERCEDES"], "NORTE CHICO": ["BEJAR ESPINOZA YONA"], "TACNA": ["GARCIA ESPINOZA LEONEL WILMER", "RAMOS HUAMAN CARMEN ROSA", "TORRES VARGAS JESUS ALVARO"], "TRUJILLO": ["CORDOVA CORDOVA GILDA ELIS", "ZAVALETA PUMACHAICO MARIA ELVIA"]}};
+const VENDORS=DB.vendors, SUPS=DB.supervisors;
+
+const ZONALES=['AREQUIPA','CHIMBOTE','HUARAZ','ILO','NORTE CHICO','TACNA','TRUJILLO'];
+const CUOTAS={AREQUIPA:370,CHIMBOTE:180,HUARAZ:70,ILO:40,'NORTE CHICO':30,TACNA:460,TRUJILLO:100};
+const AVANCE={AREQUIPA:249,CHIMBOTE:165,HUARAZ:47,ILO:44,'NORTE CHICO':32,TACNA:361,TRUJILLO:75};
+const HC={AREQUIPA:22,CHIMBOTE:15,HUARAZ:7,ILO:4,'NORTE CHICO':5,TACNA:29,TRUJILLO:10};
+const FLEX={AREQUIPA:0,CHIMBOTE:10,HUARAZ:15,ILO:5,'NORTE CHICO':3,TACNA:40,TRUJILLO:4};
+const HIST={
+  AREQUIPA:{D:410,E:375,F:360,M:388},CHIMBOTE:{D:252,E:217,F:233,M:214},
+  HUARAZ:{D:74,E:74,F:65,M:82},ILO:{D:55,E:47,F:48,M:48},
+  'NORTE CHICO':{D:5,E:34,F:5,M:34},TACNA:{D:426,E:471,F:439,M:481},
+  TRUJILLO:{D:171,E:118,F:83,M:101}
+};
+const WA={
+  AREQUIPA:[6.8,11.8,9.7,9.8,14.0],CHIMBOTE:[3.0,8.0,8.8,5.8,7.5],
+  HUARAZ:[1.2,1.5,1.8,2.2,4.5],ILO:[0.5,2.2,2.2,1.8,1.5],
+  'NORTE CHICO':[0.5,1.5,1.2,2.0,0.0],TACNA:[15.0,15.0,15.8,10.2,21.0],
+  TRUJILLO:[1.8,3.5,3.7,2.7,3.5]
+};
+const WAT=[28.8,43.5,43.2,34.5,52.0];
+const DAILY=[
+  {v:52,d:1,w:2},{v:17,d:2,w:3},{v:9,d:3,w:4},{v:37,d:4,w:5},{v:7,d:5,w:6},
+  {v:34,d:6,w:0},{v:50,d:7,w:1},{v:50,d:8,w:2},{v:48,d:9,w:3},{v:47,d:10,w:4},
+  {v:32,d:11,w:5},{v:3,d:12,w:6},
+  {v:23,d:13,w:0},{v:49,d:14,w:1},{v:37,d:15,w:2},{v:50,d:16,w:3},{v:42,d:17,w:4},
+  {v:58,d:18,w:5},{v:7,d:19,w:6},
+  {v:29,d:20,w:0},{v:38,d:21,w:1},{v:31,d:22,w:2},{v:46,d:23,w:3},{v:45,d:24,w:4},
+  {v:18,d:25,w:5},{v:10,d:26,w:6},
+  {v:53,d:27,w:0},{v:51,d:28,w:1}
+];
+
+function switchTab(t){
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+  document.getElementById('page-'+t).classList.add('active');
+  const tabs=document.querySelectorAll('.tab');
+  tabs[t==='dashboard'?0:1].classList.add('active');
+}
+
+function sema(p){
+  if(p>=1) return '<span class="chip green">🟢 '+Math.round(p*100)+'%</span>';
+  if(p>=0.8) return '<span class="chip yellow">🟡 '+Math.round(p*100)+'%</span>';
+  return '<span class="chip red">🔴 '+Math.round(p*100)+'%</span>';
+}
+function fg(g){return g>=0?`<span class="gap-pos">+${g}</span>`:`<span class="gap-neg">${g}</span>`;}
+
+// Build zonal table
+(()=>{
+  const tb=document.getElementById('zonal-body');
+  let tA=0,tC=0,tH=0,tH2={D:0,E:0,F:0,M:0};
+  ZONALES.forEach(z=>{
+    const c=CUOTAS[z],a=AVANCE[z],h=HC[z],pr=Math.round(a/28*30),g=a-c;
+    const pd=Math.round(pr/h*10)/10,pf=FLEX[z]>0?Math.round(FLEX[z]/a*100)+'%':'0%';
+    const hi=HIST[z],wa=WA[z];
+    tA+=a;tC+=c;tH+=h;Object.keys(tH2).forEach(k=>tH2[k]+=hi[k]);
+    tb.innerHTML+=`<tr>
+      <td class="left">${z}</td><td>${c.toLocaleString()}</td>
+      <td class="cell-av">${a.toLocaleString()}</td><td class="cell-py">${pr.toLocaleString()}</td>
+      <td>${sema(pr/c)}</td><td>${fg(g)}</td><td>${h}</td><td>${pd}</td>
+      <td>${hi.D}</td><td>${hi.E}</td><td>${hi.F}</td><td>${hi.M}</td>
+      <td>${wa[0]}</td><td>${wa[1]}</td><td>${wa[2]}</td><td>${wa[3]}</td><td>${wa[4]}</td>
+      <td>${pf}</td>
+    </tr>`;
+  });
+  const tp=Math.round(tA/28*30);
+  tb.innerHTML+=`<tr class="total-row">
+    <td class="left">TOTAL</td><td>1,250</td><td>${tA}</td><td>${tp}</td>
+    <td>${sema(tp/1250)}</td><td>${fg(tA-1250)}</td><td>${tH}</td><td>${Math.round(tp/tH*10)/10}</td>
+    <td>${tH2.D.toLocaleString()}</td><td>${tH2.E.toLocaleString()}</td>
+    <td>${tH2.F.toLocaleString()}</td><td>${tH2.M.toLocaleString()}</td>
+    <td>${WAT[0]}</td><td>${WAT[1]}</td><td>${WAT[2]}</td><td>${WAT[3]}</td><td>${WAT[4]}</td>
+    <td>8%</td>
+  </tr>`;
+})();
+
+// Build week grid
+(()=>{
+  const tbl=document.getElementById('week-grid-table');
+  const dmap={};DAILY.forEach(x=>dmap[x.d]=x);
+  const weeks=[
+    {lbl:'Sem 1',days:[1,2,3,4,5]},{lbl:'Sem 2',days:[6,7,8,9,10,11,12]},
+    {lbl:'Sem 3',days:[13,14,15,16,17,18,19]},{lbl:'Sem 4',days:[20,21,22,23,24,25,26]},
+    {lbl:'Sem 5',days:[27,28]}
+  ];
+  let hdr=`<thead><tr><th>SEMANA</th><th>TOTAL</th>`;
+  ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].forEach(d=>hdr+=`<th class="dh">${d}</th>`);
+  hdr+=`</tr></thead>`;
+  let body='<tbody>';let grand=0;
+  weeks.forEach(wk=>{
+    const all=wk.days.map(d=>dmap[d]).filter(Boolean);
+    const tot=all.reduce((s,x)=>s+x.v,0);grand+=tot;
+    const sl={};all.forEach(x=>sl[x.w]=x);
+    let row=`<tr><td style="font-weight:700;color:var(--navy);background:#F8FAFC">${wk.lbl}</td>`;
+    row+=`<td class="wk-tot" style="font-size:14px">${tot}<span class="dn">total</span></td>`;
+    [0,1,2,3,4,5,6].forEach(wd=>{
+      const e=sl[wd];
+      if(!e){row+=`<td style="color:#ddd;font-size:10px">—</td>`;}
+      else if(e.w===6){row+=`<td class="sun">${e.v}<span class="dn">${e.d}/04</span></td>`;}
+      else{const cls=e.v>=40?'hi':e.v>=20?'md':'lo';
+        row+=`<td class="${cls}">${e.v}<span class="dn">${e.d}/04</span></td>`;}
+    });
+    row+=`</tr>`;body+=row;
+  });
+  body+=`<tr class="wk-tot"><td style="font-weight:800">TOTAL</td>
+    <td style="font-size:15px;font-weight:800">${grand}</td>
+    <td colspan="7" style="font-size:10px;color:#777;text-align:left;padding-left:10px">
+      973 altas (sin dom) · Prom diario Lun-Sáb: 40.5
+    </td></tr>`;
+  body+='</tbody>';
+  tbl.innerHTML=hdr+body;
+})();
+
+// Ranking
+function updateSups(){
+  const z=document.getElementById('flt-zonal').value;
+  const sel=document.getElementById('flt-sup');
+  sel.innerHTML='<option value="">Todos</option>';
+  const sups=z?SUPS[z]:Object.values(SUPS).flat();
+  [...new Set(sups)].sort().forEach(s=>sel.innerHTML+=`<option>${s}</option>`);
+}
+function resetFilters(){
+  ['flt-zonal','flt-sup','flt-cluster','flt-esq'].forEach(id=>document.getElementById(id).value='');
+  updateSups();renderRanking(VENDORS);
+}
+function applyFilters(){
+  const z=document.getElementById('flt-zonal').value;
+  const sup=document.getElementById('flt-sup').value;
+  const cl=document.getElementById('flt-cluster').value;
+  const esq=document.getElementById('flt-esq').value;
+  renderRanking(VENDORS.filter(v=>
+    (!z||v.zonal===z)&&(!sup||v.supervisor===sup)&&
+    (!cl||v.cluster===cl)&&(!esq||v.esquema===esq)
+  ));
+}
+
+const CLC={
+  'Sin Venta':'sinventa','Bajo':'bajo','Medio':'medio',
+  'Próximo':'proximo','En Cuota':'encuota','Sobre Cuota':'sobre'
+};
+function clb(cl){return `<span class="cb ${CLC[cl]||''}">${cl}</span>`;}
+function ingColor(ing){
+  return {'Abr-26':'background:#FFF9C4;color:#7D6608','Mar-26':'background:#FDEBD0;color:#7D3C00',
+    'Feb-26':'background:#FDEBD0;color:#7D3C00','Ene-26':'background:#FBEEE6;color:#784212',
+    '2025>=':'background:#F9EBEA;color:#922B21'}[ing]||'';
+}
+function cellClr(v){
+  if(v===0)return '#C00000';if(v<5)return '#D32F2F';if(v<10)return '#ED7D31';
+  if(v<14)return '#D4A017';if(v===14)return '#70AD47';return '#375623';
+}
+function cellFc(v){return(v>=10&&v<14)?'#222':'#fff';}
+
+function renderRanking(data){
+  const tb=document.getElementById('rank-body');
+  tb.innerHTML='';
+  if(!data.length){
+    tb.innerHTML=`<tr><td colspan="10" class="no-res">Sin resultados</td></tr>`;
+    updSummary([]);return;
+  }
+  const sorted=[...data].sort((a,b)=>b.abril-a.abril);
+  const byZ={};sorted.forEach(v=>{if(!byZ[v.zonal])byZ[v.zonal]=[];byZ[v.zonal].push(v);});
+  let rank=1;
+  ZONALES.forEach(z=>{
+    if(!byZ[z]||!byZ[z].length)return;
+    const g=byZ[z],zt=g.reduce((s,v)=>s+v.abril,0);
+    tb.innerHTML+=`<tr class="zonal-hdr"><td colspan="10">▶ ${z} · ${g.length} vendedores · Venta: ${zt}</td></tr>`;
+    g.forEach(v=>{
+      const ic=ingColor(v.ingreso);
+      tb.innerHTML+=`<tr>
+        <td style="color:#aaa;font-size:10px">${rank++}</td>
+        <td style="font-weight:700">${v.short}</td>
+        <td>${v.esquema}</td>
+        <td><span style="font-size:10px;padding:2px 6px;border-radius:12px;${ic}">${v.ingreso}</span></td>
+        <td>${v.feb}</td><td>${v.mar}</td>
+        <td style="font-weight:700;background:${cellClr(v.abril)};color:${cellFc(v.abril)}">${v.abril}</td>
+        <td>${v.proy}</td>
+        <td>${fg(v.gap)}</td>
+        <td>${clb(v.cluster)}</td>
+      </tr>`;
+    });
+  });
+  const tA=data.reduce((s,v)=>s+v.abril,0),tM=data.reduce((s,v)=>s+v.mar,0),tF=data.reduce((s,v)=>s+v.feb,0);
+  tb.innerHTML+=`<tr class="rank-total">
+    <td colspan="2">TOTAL (${data.length})</td><td></td><td></td>
+    <td>${tF}</td><td>${tM}</td><td>${tA}</td>
+    <td>${data.reduce((s,v)=>s+v.proy,0)}</td>
+    <td>${fg(data.reduce((s,v)=>s+v.gap,0))}</td><td></td>
+  </tr>`;
+  updSummary(data);
+}
+function updSummary(d){
+  const t=d.length,v=d.reduce((s,x)=>s+x.abril,0);
+  document.getElementById('rs-tot').textContent=t;
+  document.getElementById('rs-venta').textContent=v.toLocaleString();
+  document.getElementById('rs-prom').textContent=t?Math.round(v/t*10)/10:0;
+  document.getElementById('rs-sobre').textContent=d.filter(x=>x.cluster==='Sobre Cuota').length;
+}
+renderRanking(VENDORS);
+</script>
+</body>
+</html>
